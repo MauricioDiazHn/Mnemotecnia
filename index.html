@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Centro de Mnemotecnia - Interfaz de Mando</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        /* --- Configuración Base y Fuentes (Estilo Tech) --- */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #020617; /* slate-950 */
+            background-image: radial-gradient(#1e293b 1px, transparent 0);
+            background-size: 20px 20px;
+            color: #e2e8f0; /* slate-200 */
+        }
+
+        h1, h2, h3, h4, h5, h6 {
+            font-family: 'Fira Code', monospace;
+        }
+        
+        /* --- Sidebar Estilo Tech --- */
+        .sidebar-link {
+            transition: all 0.2s ease-in-out;
+            border-left: 3px solid transparent;
+        }
+        .sidebar-link.active, .sidebar-link:hover {
+            background-color: rgba(56, 189, 248, 0.1);
+            color: #7dd3fc; /* sky-300 */
+            border-left-color: #38bdf8; /* sky-400 */
+            transform: translateX(4px);
+        }
+
+        /* --- Estilos de Navegación y Contenido --- */
+        .content-section { display: none; }
+        .content-section.active { display: block; animation: fadeIn 0.5s ease-in-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* --- Estilo "Tech Panel" para las tarjetas --- */
+        .tech-card {
+            background: rgba(15, 23, 42, 0.8); /* slate-900 con transparencia */
+            backdrop-filter: blur(8px);
+            border: 1px solid #1e293b; /* slate-800 */
+            border-radius: 0.5rem;
+            transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out, border-color 0.2s ease-in-out;
+        }
+        .tech-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 0 20px rgba(56, 189, 248, 0.3); /* Resplandor cian */
+            border-color: #38bdf8; /* sky-400 */
+        }
+        
+        /* --- Botones Estilo Tech --- */
+        .btn {
+            background-color: #0ea5e9; /* sky-500 */
+            color: #f8fafc; /* slate-50 */
+            padding: 0.5rem 1rem;
+            border-radius: 0.375rem;
+            font-weight: 600;
+            transition: all 0.2s;
+            box-shadow: 0 0 10px rgba(14, 165, 233, 0.4);
+        }
+        .btn:hover {
+            background-color: #0284c7; /* sky-600 */
+            box-shadow: 0 0 15px rgba(14, 165, 233, 0.6);
+            transform: scale(1.05);
+        }
+
+        /* --- Estilos Locus (Palacio de Memoria) --- */
+        .locus {
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: 2px dashed #334155; /* slate-700 */
+            background: #0f172a; /* slate-900 */
+        }
+        .locus:hover {
+            border-color: #38bdf8; /* sky-400 */
+            color: #38bdf8;
+        }
+        .locus.selected {
+            background-color: rgba(56, 189, 248, 0.1);
+            border-color: #38bdf8;
+            color: #7dd3fc;
+        }
+
+        /* --- Chart Container --- */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin: 1rem auto 0;
+            height: 300px;
+            max-height: 400px;
+        }
+        
+        /* --- Scrollbar --- */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    </style>
+</head>
+<body class="flex flex-col md:flex-row h-screen">
+
+    <button id="menu-toggle" class="md:hidden fixed top-4 left-4 z-20 p-2 bg-sky-500 text-white rounded-md">
+        ☰
+    </button>
+
+    <nav id="sidebar" class="w-64 bg-slate-900 text-slate-300 p-4 space-y-2 fixed md:relative h-full -translate-x-full md:translate-x-0 transition-transform z-10 border-r border-slate-800">
+        <h1 class="text-2xl font-bold text-sky-400 mb-6">// Mnemotecnia</h1>
+        <a href="#home" class="sidebar-link block p-2 rounded-md font-medium active" data-target="home">🏠 Inicio</a>
+        <h2 class="text-sm font-semibold text-slate-500 uppercase pt-4 pb-2">Fundamentos</h2>
+        <a href="#foundations" class="sidebar-link block p-2 rounded-md font-medium" data-target="foundations">🧠 Principios Clave</a>
+        <h2 class="text-sm font-semibold text-slate-500 uppercase pt-4 pb-2">Caja de Herramientas</h2>
+        <a href="#loci" class="sidebar-link block p-2 rounded-md font-medium" data-target="loci">🏛️ Método de Loci</a>
+        <a href="#chain" class="sidebar-link block p-2 rounded-md font-medium" data-target="chain">🔗 Método de la Cadena</a>
+        <a href="#major" class="sidebar-link block p-2 rounded-md font-medium" data-target="major">🔢 Sistema Mayor</a>
+        <a href="#peg" class="sidebar-link block p-2 rounded-md font-medium" data-target="peg">📌 Sistema de Ganchos</a>
+        <h2 class="text-sm font-semibold text-slate-500 uppercase pt-4 pb-2">Desafíos Prácticos</h2>
+        <a href="#words" class="sidebar-link block p-2 rounded-md font-medium" data-target="words">📝 Listas de Palabras</a>
+        <a href="#vocabulary" class="sidebar-link block p-2 rounded-md font-medium" data-target="vocabulary">🗣️ Vocabulario</a>
+        <a href="#numbers" class="sidebar-link block p-2 rounded-md font-medium" data-target="numbers">🧮 Números Largos</a>
+    </nav>
+
+    <main class="flex-1 p-6 md:p-10 overflow-y-auto">
+        
+        <div id="home" class="content-section active">
+            <h1 class="text-4xl font-bold text-sky-400 mb-4">Activa el Interruptor de tu Memoria</h1>
+            <p class="text-lg text-slate-400 mb-8">Bienvenido al Centro de Mnemotecnia Interactivo. Esta aplicación transforma la investigación sobre técnicas de memoria en una experiencia práctica. No solo leerás sobre los métodos, sino que los aplicarás a través de herramientas y desafíos diseñados para fortalecer tu capacidad de memorización. ¡Empieza a explorar y descubre el potencial de tu mente!</p>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div class="tech-card p-6">
+                    <h2 class="text-xl font-bold text-sky-400 mb-2">🧠 Fundamentos</h2>
+                    <p class="text-slate-400 mb-4">Comprende por qué estas técnicas funcionan, explorando la arquitectura de tu memoria y los principios de la asociación visual.</p>
+                    <button class="btn nav-btn" data-target="foundations">Explorar Principios</button>
+                </div>
+                <div class="tech-card p-6">
+                    <h2 class="text-xl font-bold text-sky-400 mb-2">🛠️ Caja de Herramientas</h2>
+                    <p class="text-slate-400 mb-4">Aprende y practica los sistemas mnemotécnicos más poderosos, desde el antiguo Palacio de la Memoria hasta la conversión de números en imágenes.</p>
+                    <button class="btn nav-btn" data-target="loci">Ver Herramientas</button>
+                </div>
+                <div class="tech-card p-6">
+                    <h2 class="text-xl font-bold text-sky-400 mb-2">🏆 Desafíos Prácticos</h2>
+                    <p class="text-slate-400 mb-4">Pon a prueba tus nuevas habilidades. Memoriza listas, vocabulario en otros idiomas y secuencias de números para consolidar tu aprendizaje.</p>
+                    <button class="btn nav-btn" data-target="words">Comenzar Desafíos</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="foundations" class="content-section">
+            <h1 class="text-3xl font-bold text-sky-400 mb-6">Principios Clave de una Memoria Superior</h1>
+            <p class="mb-8 text-slate-400">Para dominar la memoria, no basta con aprender "trucos". Es fundamental entender los principios neurocognitivos que los sustentan. Al alinear las técnicas con el funcionamiento natural de nuestro cerebro, desbloqueamos una capacidad de retención extraordinaria. Esta sección explora los tres pilares sobre los que se construyen todos los sistemas mnemotécnicos avanzados.</p>
+            <div class="space-y-6">
+                <div class="tech-card p-6">
+                    <h2 class="text-2xl font-bold mb-2">1. Arquitectura de la Memoria Espacial</h2>
+                    <p>Nuestro cerebro evolucionó para recordar lugares de forma excepcional. El <strong>hipocampo</strong>, crucial para la memoria, funciona como un GPS interno. Las técnicas como el Método de Loci "hackean" este sistema, convirtiendo información abstracta (listas, datos) en imágenes mentales que "colocamos" en un recorrido familiar, aprovechando una de nuestras habilidades cognitivas más antiguas y robustas.</p>
+                </div>
+                <div class="tech-card p-6">
+                    <h2 class="text-2xl font-bold mb-2">2. La Hipótesis de la Codificación Dual</h2>
+                    <p>La mente procesa información a través de dos canales: verbal (palabras) y visual (imágenes). La memoria se potencia enormemente cuando codificamos la información usando ambos canales a la vez. Al convertir un concepto abstracto en una imagen vívida, creamos dos rastros de memoria interconectados, duplicando las posibilidades de recordarlo.</p>
+                </div>
+                <div class="tech-card p-6">
+                    <h2 class="text-2xl font-bold mb-2">3. Principios de Asociación (ABSUME)</h2>
+                    <p>No todas las imágenes son iguales. Para que una imagen mental sea inolvidable, debe ser neurológicamente llamativa. Usa estos principios:</p>
+                    <ul class="list-disc list-inside mt-2 space-y-1 text-slate-400">
+                        <li><strong>A</strong>bsurdo/Exagerado: Un coche del tamaño de un rascacielos.</li>
+                        <li><strong>S</strong>orpresa/Inusual: Elementos inesperados captan la atención.</li>
+                        <li><strong>M</strong>ovimiento: Las imágenes dinámicas son más memorables que las estáticas.</li>
+                        <li><strong>E</strong>moción: El humor, la sorpresa o el shock fijan los recuerdos.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <div id="loci" class="content-section">
+            <h1 class="text-3xl font-bold text-sky-400 mb-6">Herramienta: Método de Loci (Palacio de la Memoria)</h1>
+            <p class="mb-8 text-slate-400">El Palacio de la Memoria es la técnica más poderosa para memorizar grandes cantidades de información en un orden perfecto. Se basa en utilizar un lugar que conoces muy bien (tu casa, tu camino al trabajo) como un "archivador" mental. En esta simulación, puedes practicar colocando elementos de una lista en diferentes puntos (loci) de una casa virtual.</p>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div class="tech-card p-6">
+                    <h2 class="text-xl font-bold mb-4">Simulador de Palacio</h2>
+                    <div id="palace-map" class="p-4 rounded-lg grid grid-cols-3 grid-rows-3 gap-2 border-2 border-slate-800">
+                        <div id="locus-1" class="locus col-span-1 row-span-1 rounded-md flex items-center justify-center p-2 text-center text-sm font-medium">1. Puerta Principal</div>
+                        <div id="locus-2" class="locus col-span-1 row-span-1 rounded-md flex items-center justify-center p-2 text-center text-sm font-medium">2. Recibidor</div>
+                        <div id="locus-3" class="locus col-span-1 row-span-1 rounded-md flex items-center justify-center p-2 text-center text-sm font-medium">3. Armario</div>
+                        <div id="locus-4" class="locus col-span-1 row-span-1 rounded-md flex items-center justify-center p-2 text-center text-sm font-medium">4. Sofá</div>
+                        <div id="locus-5" class="locus col-span-1 row-span-1 rounded-md flex items-center justify-center p-2 text-center text-sm font-medium">5. Chimenea</div>
+                        <div id="locus-6" class="locus col-span-1 row-span-1 rounded-md flex items-center justify-center p-2 text-center text-sm font-medium">6. Estantería</div>
+                        <div id="locus-7" class="locus col-span-1 row-span-1 rounded-md flex items-center justify-center p-2 text-center text-sm font-medium">7. Ventana</div>
+                        <div id="locus-8" class="locus col-span-1 row-span-1 rounded-md flex items-center justify-center p-2 text-center text-sm font-medium">8. Televisión</div>
+                        <div id="locus-9" class="locus col-span-1 row-span-1 rounded-md flex items-center justify-center p-2 text-center text-sm font-medium">9. Cocina</div>
+                    </div>
+                </div>
+                <div class="tech-card p-6">
+                    <h2 class="text-xl font-bold mb-2">Coloca tus Imágenes</h2>
+                    <p class="text-sm text-slate-500 mb-4">Selecciona un locus en el mapa y describe la imagen que quieres colocar ahí.</p>
+                    <div class="mb-4">
+                        <label class="font-medium">Locus Seleccionado:</label>
+                        <span id="selected-locus-text" class="font-bold text-sky-400">Ninguno</span>
+                    </div>
+                    <div class="mb-4">
+                        <label for="locus-item" class="block font-medium mb-1">Palabra a memorizar:</label>
+                        <input type="text" id="locus-item" placeholder="Ej: Elefante" class="w-full p-2 bg-slate-800 border border-slate-700 rounded-md focus:ring-2 focus:ring-sky-500 focus:outline-none">
+                    </div>
+                    <div class="mb-4">
+                        <label for="locus-image" class="block font-medium mb-1">Describe la imagen interactiva:</label>
+                        <textarea id="locus-image" rows="3" placeholder="Ej: Un elefante rosa rompe la puerta..." class="w-full p-2 bg-slate-800 border border-slate-700 rounded-md focus:ring-2 focus:ring-sky-500 focus:outline-none"></textarea>
+                    </div>
+                    <button id="place-image-btn" class="btn w-full">Colocar Imagen</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="chain" class="content-section">
+            <h1 class="text-3xl font-bold text-sky-400 mb-6">Herramienta: Método de la Cadena</h1>
+            <p class="mb-8 text-slate-400">Este método es ideal para memorizar listas cortas rápidamente. No requiere preparación; simplemente enlazas cada elemento con el siguiente a través de una historia visual y absurda. Introduce una lista de palabras y la herramienta te ayudará a generar una cadena de imágenes para que las recuerdes en orden.</p>
+            <div class="tech-card p-6">
+                <h2 class="text-xl font-bold mb-4">Crea tu Cadena de Historias</h2>
+                <div class="mb-4">
+                    <label for="chain-words" class="block font-medium mb-1">Introduce tus palabras (una por línea):</label>
+                    <textarea id="chain-words" rows="5" class="w-full p-2 bg-slate-800 border border-slate-700 rounded-md focus:ring-2 focus:ring-sky-500 focus:outline-none" placeholder="Microscopio&#10;Lámpara&#10;Helado&#10;Unicornio"></textarea>
+                </div>
+                <button id="generate-chain-btn" class="btn mb-4">Generar Cadena</button>
+                <div id="chain-output" class="p-4 bg-slate-900 rounded-lg border border-slate-800 space-y-3">
+                    <p class="text-slate-500">Aquí aparecerá tu historia...</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="major" class="content-section">
+            <h1 class="text-3xl font-bold text-sky-400 mb-6">Herramienta: Sistema Mayor</h1>
+            <p class="mb-8 text-slate-400">Los números son abstractos y difíciles de recordar. El Sistema Mayor los traduce a un lenguaje que tu cerebro entiende: imágenes. Funciona convirtiendo cada dígito en un sonido de consonante, permitiéndote formar palabras a partir de cualquier número. Usa este conversor para practicar la codificación y decodificación de números.</p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div class="tech-card p-6">
+                    <h2 class="text-xl font-bold mb-4">Tabla de Conversión Fonética</h2>
+                    <table class="w-full text-left">
+                        <thead class="bg-slate-800">
+                            <tr><th class="p-2 font-semibold">Dígito</th><th class="p-2 font-semibold">Sonido(s)</th></tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-800">
+                            <tr> <td class="p-2">0</td> <td class="p-2">R (fuerte), RR</td> </tr>
+                            <tr> <td class="p-2">1</td> <td class="p-2">T, D</td> </tr>
+                            <tr> <td class="p-2">2</td> <td class="p-2">N, Ñ</td> </tr>
+                            <tr> <td class="p-2">3</td> <td class="p-2">M</td> </tr>
+                            <tr> <td class="p-2">4</td> <td class="p-2">C (fuerte), K, Q</td> </tr>
+                            <tr> <td class="p-2">5</td> <td class="p-2">L, LL</td> </tr>
+                            <tr> <td class="p-2">6</td> <td class="p-2">S, Z, C (suave)</td> </tr>
+                            <tr> <td class="p-2">7</td> <td class="p-2">F, J (suave)</td> </tr>
+                            <tr> <td class="p-2">8</td> <td class="p-2">G (fuerte), CH</td> </tr>
+                            <tr> <td class="p-2">9</td> <td class="p-2">P, B, V</td> </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="tech-card p-6">
+                    <h2 class="text-xl font-bold mb-4">Conversor Interactivo</h2>
+                    <div class="mb-4">
+                        <label for="major-number" class="block font-medium mb-1">Número a Palabra:</label>
+                        <input type="number" id="major-number" placeholder="Ej: 1492" class="w-full p-2 bg-slate-800 border border-slate-700 rounded-md focus:ring-2 focus:ring-sky-500 focus:outline-none">
+                        <p class="mt-2 text-slate-400">Sonidos: <span id="major-sounds" class="font-bold text-sky-400"></span></p>
+                        <p class="text-sm text-slate-500">Posibles palabras: TaCo BueNo, DuQue PaN...</p>
+                    </div>
+                    <div>
+                        <label for="major-word" class="block font-medium mb-1">Palabra a Número:</label>
+                        <input type="text" id="major-word" placeholder="Ej: Boca" class="w-full p-2 bg-slate-800 border border-slate-700 rounded-md focus:ring-2 focus:ring-sky-500 focus:outline-none">
+                        <p class="mt-2 text-slate-400">Número: <span id="major-result" class="font-bold text-sky-400"></span></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="peg" class="content-section">
+            <h1 class="text-3xl font-bold text-sky-400 mb-6">Herramienta: Sistema de Ganchos (Peg System)</h1>
+            <p class="mb-8 text-slate-400">Este sistema te permite memorizar listas con acceso aleatorio (saber cuál es el 5º elemento sin repasar los cuatro primeros). Funciona asociando cada número a una "palabra-gancho" permanente que ya has memorizado. Para recordar una nueva lista, simplemente "cuelgas" cada nuevo elemento en su gancho correspondiente con una imagen interactiva. Explora los diferentes tipos de listas de ganchos.</p>
+            <div class="tech-card p-6">
+                <div class="flex border-b border-slate-700 mb-4">
+                    <button class="peg-tab-btn p-3 font-medium text-sky-400 border-b-2 border-sky-400" data-target="rhyme-pegs">Rima Numérica</button>
+                    <button class="peg-tab-btn p-3 font-medium text-slate-500" data-target="shape-pegs">Forma Numérica</button>
+                </div>
+                <div id="rhyme-pegs" class="peg-content grid grid-cols-2 md:grid-cols-5 gap-4"></div>
+                <div id="shape-pegs" class="peg-content hidden grid grid-cols-2 md:grid-cols-5 gap-4"></div>
+            </div>
+        </div>
+
+        <div id="words" class="content-section">
+            <h1 class="text-3xl font-bold text-sky-400 mb-6">Desafío: Listas de Palabras</h1>
+            <p class="mb-8 text-slate-400">Es hora de poner a prueba tus habilidades. A continuación se muestra una lista de 50 palabras. Tu objetivo es memorizarlas en orden exacto. Te recomendamos usar el <strong>Método de Loci</strong> para esta tarea, ya que es el más robusto para listas largas. Crea un palacio mental con 50 paradas y coloca una imagen de cada palabra en una de ellas. Cuando estés listo, oculta la lista e intenta escribirla de memoria.</p>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div class="tech-card p-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-xl font-bold">Lista de 50 Palabras</h2>
+                        <button id="toggle-word-list" class="btn text-sm">Ocultar Lista</button>
+                    </div>
+                    <ol id="word-list-container" class="list-decimal list-inside grid grid-cols-2 md:grid-cols-3 gap-x-4 gap-y-1 text-slate-300">
+                    </ol>
+                </div>
+                <div class="tech-card p-6">
+                    <h2 class="text-xl font-bold mb-4">Escribe la lista aquí:</h2>
+                    <textarea id="word-list-input" rows="10" class="w-full p-2 bg-slate-800 border border-slate-700 rounded-md focus:ring-2 focus:ring-sky-500 focus:outline-none" placeholder="Escribe cada palabra en una nueva línea..."></textarea>
+                    <button id="check-word-list" class="btn mt-4 w-full">Comprobar Resultado</button>
+                    <div id="word-list-results" class="mt-4"></div>
+                    <div class="chart-container mt-4">
+                        <canvas id="wordListChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="vocabulary" class="content-section">
+            <h1 class="text-3xl font-bold text-sky-400 mb-6">Desafío: Vocabulario Extranjero</h1>
+            <p class="mb-8 text-slate-400">Memorizar vocabulario requiere <strong>recuerdo bidireccional</strong>: ver la palabra y saber el significado, y pensar en el significado y recordar la palabra. La clave es el <strong>Método de la Palabra Clave Bidireccional</strong>. Crea una imagen que una el significado con una palabra en español que suene similar a la palabra extranjera. Practica con estas tarjetas interactivas.</p>
+            <div class="tech-card p-6">
+                <h2 class="text-xl font-bold mb-4">Entrenador de Vocabulario (Alemán)</h2>
+                <div class="p-6 bg-slate-900 rounded-lg text-center h-48 flex flex-col justify-center items-center border border-slate-800">
+                    <p id="vocab-word" class="text-4xl font-bold text-sky-400"></p>
+                    <p id="vocab-meaning" class="text-2xl text-slate-300 hidden"></p>
+                </div>
+                <div class="flex justify-center gap-4 mt-6">
+                    <button id="prev-vocab" class="btn">Anterior</button>
+                    <button id="flip-vocab" class="btn bg-fuchsia-500 hover:bg-fuchsia-600">Girar</button>
+                    <button id="next-vocab" class="btn">Siguiente</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="numbers" class="content-section">
+            <h1 class="text-3xl font-bold text-sky-400 mb-6">Desafío: Números Largos</h1>
+            <p class="mb-8 text-slate-400">Este es el desafío definitivo para el Sistema Mayor. La tarea consiste en memorizar una larga secuencia de dígitos. El método es: 1) <strong>Dividir</strong> el número en pares de dos dígitos. 2) <strong>Convertir</strong> cada par en una palabra/imagen usando el Sistema Mayor. 3) <strong>Almacenar</strong> estas imágenes en orden en un Palacio de la Memoria. Utiliza las herramientas para ayudarte a prepararte.</p>
+            <div class="tech-card p-6">
+                <h2 class="text-xl font-bold mb-2">Secuencia de 80 Dígitos</h2>
+                <p class="text-sm bg-slate-900 p-3 rounded-md font-mono break-all mb-4 border border-slate-800">59221369123855716838952487509752120553288834378824390714456121112128896844362355</p>
+                <div class="mb-4">
+                    <label for="number-chunker-input" class="block font-medium mb-1">Introduce un par de dígitos para convertir:</label>
+                    <div class="flex gap-2">
+                        <input type="number" id="number-chunker-input" class="w-full p-2 bg-slate-800 border border-slate-700 rounded-md focus:ring-2 focus:ring-sky-500 focus:outline-none" placeholder="Ej: 59">
+                        <button id="chunker-convert-btn" class="btn">Convertir</button>
+                    </div>
+                    <p id="chunker-output" class="mt-2 text-slate-400">Palabra sugerida: <span class="font-bold text-sky-400"></span></p>
+                </div>
+                <hr class="my-6 border-slate-800">
+                <h2 class="text-xl font-bold mb-4">Comprueba tu memoria</h2>
+                <textarea id="number-input" rows="4" class="w-full p-2 bg-slate-800 border border-slate-700 rounded-md font-mono focus:ring-2 focus:ring-sky-500 focus:outline-none" placeholder="Escribe aquí los 80 dígitos..."></textarea>
+                <button id="check-number" class="btn w-full mt-4">Verificar Secuencia</button>
+                <p id="number-result" class="mt-4 font-medium"></p>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const sidebar = document.getElementById('sidebar');
+            const menuToggle = document.getElementById('menu-toggle');
+            const links = document.querySelectorAll('.sidebar-link');
+            const navButtons = document.querySelectorAll('.nav-btn');
+            const contentSections = document.querySelectorAll('.content-section');
+            let wordListChart = null;
+
+            function navigateTo(targetId) {
+                contentSections.forEach(section => {
+                    section.classList.remove('active');
+                    if (section.id === targetId) {
+                        section.classList.add('active');
+                    }
+                });
+
+                links.forEach(link => {
+                    link.classList.remove('active');
+                    if (link.dataset.target === targetId) {
+                        link.classList.add('active');
+                    }
+                });
+                
+                if (window.innerWidth < 768) {
+                    sidebar.classList.add('-translate-x-full');
+                }
+                window.scrollTo(0, 0);
+            }
+
+            function setupNavigation(elements) {
+                elements.forEach(el => {
+                    el.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        const targetId = el.dataset.target;
+                        navigateTo(targetId);
+                    });
+                });
+            }
+
+            setupNavigation(links);
+            setupNavigation(navButtons);
+
+            menuToggle.addEventListener('click', () => {
+                sidebar.classList.toggle('-translate-x-full');
+            });
+            
+            document.querySelector('main').addEventListener('click', () => {
+                if (window.innerWidth < 768 && !sidebar.classList.contains('-translate-x-full')) {
+                    sidebar.classList.add('-translate-x-full');
+                }
+            });
+
+            function initLoci() {
+                const loci = document.querySelectorAll('.locus');
+                const selectedLocusText = document.getElementById('selected-locus-text');
+                const placeImageBtn = document.getElementById('place-image-btn');
+                let selectedLocus = null;
+
+                loci.forEach(locus => {
+                    locus.addEventListener('click', () => {
+                        loci.forEach(l => l.classList.remove('selected'));
+                        locus.classList.add('selected');
+                        selectedLocus = locus;
+                        selectedLocusText.textContent = locus.textContent;
+                    });
+                });
+
+                placeImageBtn.addEventListener('click', () => {
+                    const item = document.getElementById('locus-item').value;
+                    const imageDesc = document.getElementById('locus-image').value;
+                    if (selectedLocus && item && imageDesc) {
+                        selectedLocus.innerHTML = `<span class="font-bold">${item}</span><span class="text-xs text-sky-500">${imageDesc.substring(0,20)}...</span>`;
+                        selectedLocus.title = imageDesc;
+                    } else {
+                        alert('Por favor, selecciona un locus y completa los campos.');
+                    }
+                });
+            }
+            
+            function initChain() {
+                const generateBtn = document.getElementById('generate-chain-btn');
+                const wordsInput = document.getElementById('chain-words');
+                const outputDiv = document.getElementById('chain-output');
+
+                generateBtn.addEventListener('click', () => {
+                    const words = wordsInput.value.split('\n').filter(w => w.trim() !== '');
+                    if (words.length < 2) {
+                        outputDiv.innerHTML = '<p class="text-red-400">Introduce al menos dos palabras.</p>';
+                        return;
+                    }
+                    
+                    let story = '';
+                    for (let i = 0; i < words.length - 1; i++) {
+                        story += `<p><span class="font-bold text-sky-400">${i+1}.</span> Imagina un(a) <strong>${words[i]}</strong> que interactúa de forma extraña con un(a) <strong>${words[i+1]}</strong>...</p>`;
+                    }
+                    outputDiv.innerHTML = story;
+                });
+            }
+
+            function initMajor() {
+                const majorMap = {
+                    '0': ['r'], '1': ['t', 'd'], '2': ['n', 'ñ'], '3': ['m'], '4': ['c', 'k', 'q'],
+                    '5': ['l', 'll'], '6': ['s', 'z'], '7': ['f', 'j'], '8': ['g', 'ch'], '9': ['p', 'b', 'v']
+                };
+                const reverseMajorMap = {
+                    'r': '0', 't': '1', 'd': '1', 'n': '2', 'ñ': '2', 'm': '3', 'c': '4', 'k': '4', 'q': '4',
+                    'l': '5', 'll': '5', 's': '6', 'z': '6', 'f': '7', 'j': '7', 'g': '8', 'ch': '8',
+                    'p': '9', 'b': '9', 'v': '9'
+                };
+
+                const numberInput = document.getElementById('major-number');
+                const soundsOutput = document.getElementById('major-sounds');
+                numberInput.addEventListener('input', () => {
+                    const numStr = numberInput.value;
+                    const sounds = Array.from(numStr).map(digit => majorMap[digit] ? majorMap[digit].join('/') : '').join(' - ');
+                    soundsOutput.textContent = sounds;
+                });
+
+                const wordInput = document.getElementById('major-word');
+                const resultOutput = document.getElementById('major-result');
+                wordInput.addEventListener('input', () => {
+                    let word = wordInput.value.toLowerCase().replace(/[^a-zñ]/g, '');
+                    let number = '';
+                    let i = 0;
+                    while (i < word.length) {
+                        let sound = word.substring(i, i + 2);
+                        if (reverseMajorMap[sound]) {
+                            number += reverseMajorMap[sound];
+                            i += 2;
+                        } else {
+                            sound = word[i];
+                            if (reverseMajorMap[sound]) {
+                                number += reverseMajorMap[sound];
+                            }
+                            i += 1;
+                        }
+                    }
+                    resultOutput.textContent = number;
+                });
+            }
+
+            function initPeg() {
+                const rhymePegs = {
+                    1: "Humo", 2: "Tos", 3: "Tren", 4: "Teatro", 5: "Brinco",
+                    6: "Rey", 7: "Cohete", 8: "Pinocho", 9: "Nieve", 10: "Pez"
+                };
+                const shapePegs = {
+                    1: "Vela", 2: "Cisne", 3: "Corazón", 4: "Silla", 5: "Gancho",
+                    6: "Palo de golf", 7: "Guadaña", 8: "Muñeco de nieve", 9: "Globo", 10: "Bate y pelota"
+                };
+
+                const rhymeContainer = document.getElementById('rhyme-pegs');
+                const shapeContainer = document.getElementById('shape-pegs');
+
+                function populatePegs(container, pegs) {
+                    container.innerHTML = '';
+                    for (const num in pegs) {
+                        container.innerHTML += `<div class="p-3 bg-slate-800 rounded-md text-center"><strong class="text-sky-400">${num}</strong><p>${pegs[num]}</p></div>`;
+                    }
+                }
+                
+                populatePegs(rhymeContainer, rhymePegs);
+                populatePegs(shapeContainer, shapePegs);
+
+                const tabButtons = document.querySelectorAll('.peg-tab-btn');
+                const pegContents = document.querySelectorAll('.peg-content');
+                tabButtons.forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        tabButtons.forEach(b => {
+                            b.classList.remove('text-sky-400', 'border-sky-400');
+                            b.classList.add('text-slate-500');
+                        });
+                        btn.classList.add('text-sky-400', 'border-sky-400');
+                        btn.classList.remove('text-slate-500');
+
+                        pegContents.forEach(c => c.classList.add('hidden'));
+                        document.getElementById(btn.dataset.target).classList.remove('hidden');
+                    });
+                });
+            }
+
+            function initWordsChallenge() {
+                const wordList = ["Árbol", "Nube", "Río", "Montaña", "Sol", "Luna", "Estrella", "Océano", "Viento", "Fuego", "Libro", "Llave", "Barco", "Gato", "Reloj", "Teléfono", "Silla", "Puerta", "Escalera", "Avión", "Mesa", "Lápiz", "Flor", "Casa", "Perro", "Manzana", "Naranja", "Coche", "Tren", "Puente", "Roca", "Arena", "Playa", "Isla", "Volcán", "Desierto", "Selva", "Bosque", "Animal", "Pájaro", "Pez", "Insecto", "Mariposa", "Abeja", "Hormiga", "Araña", "Serpiente", "León", "Tigre", "Elefante"];
+                const container = document.getElementById('word-list-container');
+                container.innerHTML = wordList.map(word => `<li>${word}</li>`).join('');
+
+                document.getElementById('toggle-word-list').addEventListener('click', function() {
+                    container.classList.toggle('hidden');
+                    this.textContent = container.classList.contains('hidden') ? 'Mostrar Lista' : 'Ocultar Lista';
+                });
+
+                document.getElementById('check-word-list').addEventListener('click', () => {
+                    const userInput = document.getElementById('word-list-input').value.split('\n').map(w => w.trim()).filter(w => w);
+                    let correctCount = 0;
+                    userInput.forEach((word, index) => {
+                        if (index < wordList.length && word.toLowerCase() === wordList[index].toLowerCase()) {
+                            correctCount++;
+                        }
+                    });
+                    const resultsDiv = document.getElementById('word-list-results');
+                    resultsDiv.innerHTML = `<p class="text-lg font-medium">Has acertado <strong class="text-sky-400">${correctCount}</strong> de <strong class="text-sky-400">${wordList.length}</strong> palabras en el orden correcto.</p>`;
+                    
+                    const ctx = document.getElementById('wordListChart').getContext('2d');
+                    if (wordListChart) {
+                        wordListChart.destroy();
+                    }
+                    wordListChart = new Chart(ctx, {
+                        type: 'bar',
+                        data: {
+                            labels: ['Correctas', 'Incorrectas'],
+                            datasets: [{
+                                label: 'Resultado',
+                                data: [correctCount, wordList.length - correctCount],
+                                backgroundColor: ['#0ea5e9', '#f43f5e'],
+                                borderColor: ['#38bdf8', '#fb7185'],
+                                borderWidth: 1
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: { legend: { display: false } },
+                            scales: { 
+                                y: { 
+                                    beginAtZero: true, 
+                                    max: wordList.length,
+                                    ticks: { color: '#94a3b8' },
+                                    grid: { color: '#1e293b' }
+                                },
+                                x: {
+                                    ticks: { color: '#94a3b8' },
+                                    grid: { color: '#1e293b' }
+                                }
+                            }
+                        }
+                    });
+                });
+            }
+
+            function initVocabChallenge() {
+                const vocabList = [
+                    { de: "Stuhl", es: "Silla" }, { de: "Fenster", es: "Ventana" }, { de: "Apfel", es: "Manzana" },
+                    { de: "Hund", es: "Perro" }, { de: "Tisch", es: "Mesa" }, { de: "Buch", es: "Libro" },
+                    { de: "Wasser", es: "Agua" }, { de: "Haus", es: "Casa" }
+                ];
+                let currentIndex = 0;
+                let isFlipped = false;
+
+                const wordEl = document.getElementById('vocab-word');
+                const meaningEl = document.getElementById('vocab-meaning');
+
+                function showCard() {
+                    isFlipped = false;
+                    wordEl.textContent = vocabList[currentIndex].de;
+                    meaningEl.textContent = vocabList[currentIndex].es;
+                    wordEl.classList.remove('hidden');
+                    meaningEl.classList.add('hidden');
+                }
+
+                document.getElementById('flip-vocab').addEventListener('click', () => {
+                    isFlipped = !isFlipped;
+                    wordEl.classList.toggle('hidden');
+                    meaningEl.classList.toggle('hidden');
+                });
+
+                document.getElementById('next-vocab').addEventListener('click', () => {
+                    currentIndex = (currentIndex + 1) % vocabList.length;
+                    showCard();
+                });
+
+                document.getElementById('prev-vocab').addEventListener('click', () => {
+                    currentIndex = (currentIndex - 1 + vocabList.length) % vocabList.length;
+                    showCard();
+                });
+
+                showCard();
+            }
+
+            function initNumberChallenge() {
+                const fullNumber = "59221369123855716838952487509752120553288834378824390714456121112128896844362355";
+                const majorWords = {
+                    "59": "Lobo", "22": "Nene", "13": "Dama", "69": "Sopa", "12": "Duna", "38": "Mago", "55": "Lila", "71": "Foto", "68": "Sacho", "95": "Bala", "24": "Nuca", "87": "Gafa", "50": "Loro", "97": "Bajo", "52": "Lona", "05": "Riel", "53": "Limo", "28": "Noche", "88": "Gaucho", "34": "Moco", "37": "Mofa", "39": "Mapa", "07": "Rifa", "14": "Taco", "45": "Cala", "61": "Seta", "21": "Nata", "11": "Dedo", "89": "Giba", "44": "Caca", "36": "Mesa", "23": "Nemo"
+                };
+                
+                document.getElementById('chunker-convert-btn').addEventListener('click', () => {
+                    const input = document.getElementById('number-chunker-input').value;
+                    const output = document.getElementById('chunker-output').querySelector('span');
+                    output.textContent = majorWords[input] || "No encontrado";
+                });
+
+                document.getElementById('check-number').addEventListener('click', () => {
+                    const userInput = document.getElementById('number-input').value.replace(/\s/g, '');
+                    const resultEl = document.getElementById('number-result');
+                    if (userInput === fullNumber) {
+                        resultEl.textContent = "¡Correcto! Has memorizado los 80 dígitos a la perfección.";
+                        resultEl.className = "mt-4 font-medium text-green-400";
+                    } else {
+                        resultEl.textContent = `Casi... Has introducido ${userInput.length} dígitos. Sigue intentándolo.`;
+                        resultEl.className = "mt-4 font-medium text-red-400";
+                    }
+                });
+            }
+
+            initLoci();
+            initChain();
+            initMajor();
+            initPeg();
+            initWordsChallenge();
+            initVocabChallenge();
+            initNumberChallenge();
+        });
+    </script>
+</body>
+</html>
